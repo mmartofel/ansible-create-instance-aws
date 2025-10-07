@@ -1,0 +1,30 @@
+---
+- name: Create AWS EC2 Key Pair and save to file
+  hosts: localhost
+  gather_facts: no
+  collections:
+    - amazon.aws
+
+  vars:
+    key_name: ansible_generated_key
+
+  tasks:
+    - name: Create key pair
+      amazon.aws.ec2_key:
+        name: "{{ key_name }}"
+        region: us-east-2
+        state: present
+      register: keypair
+
+    - name: Save private key to file
+      copy:
+        content: "{{ keypair.key.private_key }}"
+        dest: "./{{ key_name }}.pem"
+        mode: '0600'
+      when: keypair.key.private_key is defined
+
+    - name: Show key pair name and file
+      debug:
+        msg:
+          - "Key pair name: {{ key_name }}"
+          - "Private key saved as: {{ key_name }}.pem"
